@@ -5,16 +5,19 @@ moOde only writes it when the "Metadata file" option is on
 (Configure > Audio > MPD options > Metadata file).  It reports renderers
 too (AirPlay, Spotify Connect, Bluetooth, Squeezelite, ...), which MPD can't see.
 
-MPD is used only for what the file does not contain: playlist position and
-length, the exact elapsed time (and elapsed/duration on old moOde versions
-without those fields), and MPD's ``audio`` format as a fallback.
+moOde rewrites the file only every few seconds (its worker loop runs every
+3 s), so MPD, which answers immediately, also supplies the parts that change
+on a key press while MPD plays: state, volume and, until the file catches up
+with a track change, title/artist/album.  Besides that MPD gives the playlist
+position and length, the exact elapsed time, and its ``audio`` format as a
+fallback.  While a renderer is active only the file is used.
 
 Options (``[source]`` section):
 
 ``currentsong``  path of the metadata file (default /var/local/www/currentsong.txt)
 ``poll``         seconds between checks of the file (default 0.25)
 ``use_mpd``      yes/no (default yes)
-``mpd_host``, ``mpd_port``, ``mpd_password``, ``mpd_poll`` (default 1)
+``mpd_host``, ``mpd_port``, ``mpd_password``, ``mpd_poll`` (default 0.25)
 """
 
 import html
@@ -23,7 +26,7 @@ import os
 import time
 
 from .base import MusicSource, parse_audio_format, parse_bitrate_kbps, parse_mpd_audio
-from .mpd import MpdConnection, mpd_timing
+from .mpd import MpdConnection, _first, mpd_timing
 
 log = logging.getLogger(__name__)
 
@@ -85,11 +88,12 @@ class MoodeSource(MusicSource):
         use_mpd = str(o.get("use_mpd", "yes")).lower() not in ("0", "no", "false", "off")
         self.mpd = MpdConnection(o.get("mpd_host") or "localhost", o.get("mpd_port") or 6600,
                                  o.get("mpd_password")) if use_mpd else None
-        self.mpd_poll = float(o.get("mpd_poll") or 1.0)
+        self.mpd_poll = float(o.get("mpd_poll") or 0.25)
         self.file_data = {}
         self._stamp = None
         self._next_mpd = 0
         self._mpd_status = None
+        self._mpd_song = None
         self._warned_missing = False
 
     # ---------------------------------------------------------------- loop
@@ -100,10 +104,11 @@ class MoodeSource(MusicSource):
             if self.mpd is not None and (changed or now >= self._next_mpd):
                 self._next_mpd = now + self.mpd_poll
                 result = self.mpd.query()
-                self._mpd_status = result[0] if result else None
-                changed = True
+                status, song = result if result else (None, None)
+                changed = changed or status != self._mpd_status or song != self._mpd_song
+                self._mpd_status, self._mpd_song = status, song
             if changed:
-                self.apply(self.file_data, self._mpd_status)
+                self.apply(self.file_data, self._mpd_status, self._mpd_song)
                 self.send_update()
             self.stop_event.wait(self.poll)
         if self.mpd is not None:
@@ -133,8 +138,8 @@ class MoodeSource(MusicSource):
         return True
 
     # ---------------------------------------------------------------- mapping
-    def apply(self, f, status=None):
-        """Build musicdata from the parsed file (``f``) and an optional MPD status dict."""
+    def apply(self, f, status=None, song=None):
+        """Build musicdata from the parsed file (``f``) and optional MPD status and currentsong dicts."""
         md = self.musicdata
         file_value = f.get("file", "")
         renderer = renderer_name(file_value)
@@ -181,6 +186,24 @@ class MoodeSource(MusicSource):
             md["playlist_position"] = md["playlist_length"] = 0
 
             if status:
+                # MPD is current, the file can be up to one moOde worker cycle (3 s) old
+                state = status.get("state", "stop")
+                md["state"] = state if state in ("play", "pause", "stop") else "stop"
+                vol = _int(status.get("volume"), -1)
+                if vol >= 0 and not md["mute"]:  # -1: fixed volume; while muted keep moOde's level
+                    md["volume"] = vol
+                if song and song.get("file") and song["file"] != file_value:
+                    # Track changed and the file has not caught up yet
+                    md["file"] = file_value = song["file"]
+                    is_radio = file_value.startswith(("http://", "https://"))
+                    md["stream"] = "webradio" if is_radio else "not webradio"
+                    md["title"] = _first(song.get("title", "")) or os.path.basename(file_value)
+                    md["artist"] = _first(song.get("artist", "")) or (_first(song.get("name", "")) if is_radio else "")
+                    md["album"] = _first(song.get("album", ""))
+                    md["encoding"] = "webradio" if is_radio else (file_value.rsplit(".", 1)[-1].upper() if "." in file_value else "")
+                    md["kbps"] = ""
+                    md["length"] = 0
+                    bits = 0
                 elapsed, length, pos, plen = mpd_timing(status)
                 md["elapsed"] = elapsed
                 md["length"] = length or md["length"]

@@ -50,7 +50,7 @@ fi
 
 if [ "$UNINSTALL" -eq 1 ]; then
     systemctl disable --now $APP.service 2>/dev/null || true
-    rm -f "$UNIT"
+    rm -f "$UNIT" /usr/local/bin/bsmoode-playpause
     systemctl daemon-reload
     rm -rf "$PREFIX"
     userdel $APP 2>/dev/null || true
@@ -107,6 +107,9 @@ fi
 [ -n "$DEVICE" ] && sed -i "s|^device =.*|device = $DEVICE|" "$CONF"
 [ -n "$ADDRESS" ] && sed -i "s|^i2c_address =.*|i2c_address = $ADDRESS|" "$CONF"
 [ -n "$PAGES" ] && sed -i "s|^pagefile =.*|pagefile = $PAGES|" "$CONF"
+
+echo "==> Installing button helper /usr/local/bin/bsmoode-playpause"
+install -m 755 "$SRC/extras/buttons/bsmoode-playpause" /usr/local/bin/bsmoode-playpause
 
 echo "==> Installing systemd service"
 install -m 644 "$SRC/systemd/$APP.service" "$UNIT"

@@ -102,13 +102,18 @@ class Widget:
             return self.progressimagebar(self.maskimage, self.value, self.rangeval, self.direction)
         if t == "canvas":
             changed = bool(reset)
-            for widget, x, y, w, h in self.widgets:
+            visible = self._visible()
+            if visible != self.shown:
+                self.shown = visible
+                changed = True
+            for widget, x, y, w, h, cond in self.widgets:
                 if widget.update(reset):
                     changed = True
             if changed:
                 self.clear()
-                for widget, x, y, w, h in self.widgets:
-                    self.place(widget, (x, y), (w, h))
+                for (widget, x, y, w, h, cond), show in zip(self.widgets, self.shown):
+                    if show:
+                        self.place(widget, (x, y), (w, h))
             return changed
         if t == "scroll":
             return self.scroll(self.widget, self.direction, self.distance, self.speed, self.gap,
@@ -125,15 +130,27 @@ class Widget:
         self.image = Image.new("1", (w, h))
         self.updatesize()
         self.widgets = []
+        self.shown = []
+        # Callable(conditional) -> bool for children added with a conditional; set by the controller
+        self.evaluator = None
 
-    def add(self, widget, xy, size=(0, 0)):
+    def _visible(self):
+        """Which children are shown now: a child with a conditional only while it is true."""
+        ev = self.evaluator
+        return [cond is None or ev is None or ev(cond) for _, _, _, _, _, cond in self.widgets]
+
+    def add(self, widget, xy, size=(0, 0), conditional=None):
+        """Add a child at xy.  With a conditional the child is drawn only while it evaluates true."""
         if self.type != "canvas":
             log.warning("Trying to add a widget to something that is not a canvas")
             return None
         x, y = xy
         w, h = size
-        self.widgets.append((widget, x, y, w, h))
-        self.place(widget, (x, y), (w, h))
+        self.widgets.append((widget, x, y, w, h, conditional))
+        show = conditional is None or self.evaluator is None or self.evaluator(conditional)
+        self.shown.append(show)
+        if show:
+            self.place(widget, (x, y), (w, h))
         return self
 
     def clear(self):

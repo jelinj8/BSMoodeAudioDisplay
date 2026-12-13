@@ -79,7 +79,7 @@ Command line options override the config file. Run `bsmoodedisplay --help` for t
 
 | Page file | For |
 | --------- | --- |
-| `oled_128x64_moode.py` (default) | 128×64 OLED. Shows title, album, x/y, time and a progress bar while playing, plus separate radio and renderer screens. Blank when stopped. Volume and player pop-ups. |
+| `oled_128x64_moode.py` (default) | 128×64 OLED. Shows title, album, x/y, time and a progress bar while playing, plus separate radio and renderer screens. When paused, the bottom line (time, track x/y, length) blinks; after 10 minutes of pause the screen goes blank. Blank when stopped. Volume and player pop-ups. |
 | `oled_128x64_simple.py` | 128×64 OLED, simpler layout |
 | `oled_128x64_classic.py` | pydPiper's original SSD1306 page |
 | `lcd_16x2.py`, `lcd_20x4.py` | HD44780 character LCDs |
@@ -105,9 +105,20 @@ pytest
 
 | `type =` | Notes |
 | -------- | ----- |
-| `moode` | Reads `currentsong.txt` for metadata, state, volume and renderers. Uses MPD (if `use_mpd = yes`) for playlist position and exact elapsed time. |
+| `moode` | Reads `currentsong.txt` for metadata and renderers. moOde rewrites that file only every 3 seconds, so while MPD plays, play state, volume and track changes come from MPD (if `use_mpd = yes`, the default), as do the playlist position and exact elapsed time. |
 | `mpd` | Any MPD-based player |
 | `volumio` | Volumio 2/3 through its REST API. **Community supported: not tested by the author.** |
+
+## Stop on a button (moOde)
+
+moOde's web UI has no Stop button: Play/Pause only pauses, except on web radio. The remotes' STOP key (`mpc stop`) and the play/pause button can stop.
+
+moOde runs a GPIO button's command when the button is released, so a long press can't be detected. Instead, `install.sh` installs `/usr/local/bin/bsmoode-playpause`. A single press toggles play/pause; a double press stops. To use it, set these in moOde under Configure > Peripherals > GPIO buttons:
+
+- **Command** of the play/pause button: `/usr/local/bin/bsmoode-playpause`. Add `,0.4` to change the double-press window (default 0.5 s).
+- **Debounce time:** about 200 ms. A longer debounce, such as 1000 ms, ignores the second press.
+
+A single press acts only after the window has passed, so it reacts about half a second later.
 
 ## Writing a display driver
 

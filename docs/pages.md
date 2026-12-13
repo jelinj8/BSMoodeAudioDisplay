@@ -106,7 +106,11 @@ For character displays, use a `distance` and a `gap` that are multiples of 5.
 'playing': {'widgets': [('title', 0, 0), ('album', 0, 25)], 'size': (128, 64)}
 ```
 
-Each entry is a tuple `(widget name, x, y)`.
+Each entry is a tuple `(widget name, x, y)`, or `(widget name, x, y, conditional)`. With a conditional, the widget is drawn only while the expression is true. It is evaluated every frame, like sequence conditionals. For example, to make the elapsed time blink while paused:
+
+```python
+('elapsed', 0, 50, "db['state'] != 'pause' or db['blink']")
+```
 
 ## Sequences
 
@@ -150,6 +154,8 @@ Conditionals can read `db` (the current values) and `dbp` (the values from the p
 | `outrate` | moOde output format, e.g. `PCM 16/44.1 kHz, 2ch` |
 | `coverurl`, `file` | from moOde |
 | `elapsed_formatted`, `remaining` | `1:15/4:14`, `2:59` |
+| `state_seconds` | seconds since `state` last changed, e.g. to blank the screen after a long pause: `db['state'] == 'pause' and db['state_seconds'] >= 600` |
+| `blink` | `True` and `False` in turn, each for half a second, for blinking widgets |
 
 ### System
 | Variable | Description |

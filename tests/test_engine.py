@@ -112,6 +112,48 @@ def test_moode_page_states():
         assert img.getbbox() is not None
 
 
+
+def test_moode_page_pause_blinks_then_blanks():
+    elapsed_box = (0, 47, 128, 62)  # bottom line: elapsed, x/y, length (above the progress bar)
+
+    db = make_db(state="pause", state_seconds=5, blink=True)
+    dc, on = render(db, dict(db))
+    assert on.getbbox() is not None
+    assert on.crop(elapsed_box).getbbox() is not None
+
+    db["blink"] = False
+    off = dc.next()
+    assert off.getbbox() is not None, "the track stays on screen"
+    assert off.crop(elapsed_box).getbbox() is None, "bottom line hidden in the off phase"
+
+    db["blink"] = True
+    assert dc.next().crop(elapsed_box).getbbox() is not None
+
+    # playing never blinks
+    db = make_db(state="play", blink=False)
+    _, img = render(db, dict(db))
+    assert img.crop(elapsed_box).getbbox() is not None
+
+    # a long pause blanks the screen
+    db = make_db(state="pause", state_seconds=700)
+    _, img = render(db, dict(db))
+    assert img.getbbox() is None
+
+
+def test_canvas_conditional_child():
+    from bsmoodedisplay.engine.widgets import CanvasWidget, RectangleWidget
+
+    db = {"show": True}
+    canvas = CanvasWidget((10, 10))
+    canvas.evaluator = lambda cond: bool(eval(cond, {}, {"db": db}))
+    canvas.add(RectangleWidget((5, 5), 1, 1), (0, 0), conditional="db['show']")
+    assert canvas.image.getbbox() is not None
+    db["show"] = False
+    assert canvas.update() is True
+    assert canvas.image.getbbox() is None
+    assert canvas.update() is False  # nothing changed, no redraw
+
+
 def test_progressbar_follows_elapsed():
     db = make_db(elapsed=0)
     dbp = dict(db)

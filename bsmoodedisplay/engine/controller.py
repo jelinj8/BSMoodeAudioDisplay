@@ -62,6 +62,15 @@ def load_truetype(fontfile, size, search_dirs=()):
 _missing_fonts = set()
 
 
+def evaluate(conditional, db, dbp):
+    """Evaluate a page-file conditional over db/dbp.  Errors count as False."""
+    # NOT safe: conditionals come from the (trusted) page file
+    try:
+        return bool(eval(conditional, {"__builtins__": __builtins__}, {"db": db, "dbp": dbp}))
+    except Exception:
+        return False
+
+
 class Sequence:
     """A list of canvases shown in turn while the sequence's conditional is true."""
 
@@ -85,11 +94,7 @@ class Sequence:
         self.widgets.append((widget, duration, conditional))
 
     def evalconditional(self, conditional):
-        # NOT safe: conditionals come from the (trusted) page file
-        try:
-            return bool(eval(conditional, {"__builtins__": __builtins__}, {"db": self.db, "dbp": self.dbp}))
-        except Exception:
-            return False
+        return evaluate(conditional, self.db, self.dbp)
 
     def get(self, restart=False):
         now = time.time()
@@ -252,12 +257,16 @@ class DisplayController:
                     log.warning("Canvas %s has no size. Skipping.", k)
                     continue
                 widget = w.CanvasWidget(size)
+                widget.evaluator = lambda cond: evaluate(cond, self.db, self.dbp)
                 for entry in v.get("widgets", []):
                     try:
-                        wname, x, y = entry
-                    except ValueError:
-                        log.warning("Canvas %s: widget entry %r must be (name, x, y). Skipping.", k, entry)
+                        wname, x, y, *rest = entry
+                        if len(rest) > 1:
+                            raise ValueError
+                    except (TypeError, ValueError):
+                        log.warning("Canvas %s: widget entry %r must be (name, x, y[, conditional]). Skipping.", k, entry)
                         continue
+                    cond = rest[0] if rest else None
                     if not isinstance(x, int) or not isinstance(y, int):
                         log.warning("Canvas %s: widget %s has an invalid position. Skipping.", k, wname)
                         continue
@@ -265,7 +274,7 @@ class DisplayController:
                     if child is None:
                         log.warning("Canvas %s: widget %s not found. Skipping.", k, wname)
                         continue
-                    widget.add(child, (x, y))
+                    widget.add(child, (x, y), conditional=cond)
 
             effect = v.get("effect")
             if effect:

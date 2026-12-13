@@ -1,0 +1,51 @@
+#!/bin/bash
+# Play/pause button command for moOde's GPIO buttons: single press = play/pause,
+# double press = stop.
+#
+# moOde runs a button's command when the button is released, so a long press
+# can't be detected; a second press within the window means stop instead.
+# A single press acts after the window has passed.
+#
+# Usage (moOde: Configure > Peripherals > GPIO buttons, command field, comma separated):
+#   /usr/local/bin/bsmoode-playpause[,WINDOW]       WINDOW in seconds, default 0.5
+# moOde's debounce time (same page) must be shorter than the window, e.g. 200 ms,
+# or the second press is ignored.
+
+WINDOW=${1:-0.5}
+RUN=/run
+[ -w "$RUN" ] || RUN=${TMPDIR:-/tmp}
+LOCK=$RUN/bsmoode-playpause.lock
+PENDING=$RUN/bsmoode-playpause.pending
+
+# Marker content: "<press time in ns> <pid>"; a marker older than the window
+# (plus a margin) is a leftover and counts as no pending press.
+now=$(date +%s%N)
+window_ns=$(awk -v w="$WINDOW" 'BEGIN { printf "%d", (w + 0.3) * 1e9 }')
+
+exec 9>"$LOCK"
+flock 9
+{ read -r pressed _ <"$PENDING"; } 2>/dev/null
+if [ -n "$pressed" ] && [ $((now - pressed)) -lt "$window_ns" ]; then
+    # Second press within the window: cancel the pending toggle and stop
+    rm -f "$PENDING"
+    flock -u 9
+    exec mpc -q stop
+fi
+token="$now $$"
+echo "$token" >"$PENDING"
+flock -u 9
+exec 9>&-
+
+# Return to moOde at once (it waits for the command) and decide in the background
+(
+    sleep "$WINDOW"
+    exec 9>"$LOCK"
+    flock 9
+    if [ "$(cat "$PENDING" 2>/dev/null)" = "$token" ]; then
+        rm -f "$PENDING"
+        flock -u 9
+        mpc -q toggle
+    fi
+) </dev/null >/dev/null 2>&1 &
+disown
+exit 0

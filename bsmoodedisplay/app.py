@@ -31,6 +31,8 @@ SYSTEM_INIT = {
     "current_time_sec": "",
     "current_time_formatted": "",
     "elapsed_formatted": "",
+    "state_seconds": 0,  # seconds since state last changed
+    "blink": True,  # alternates every half second, for blinking widgets
     "position": "",
     "remaining": "",
     "repeat_onoff": "Off",
@@ -60,7 +62,8 @@ SYSTEM_INIT = {
 
 # Values ignored when deciding whether to print an update (--showupdates)
 _NOISY = {"utc", "localtime", "time", "time_ampm", "current_time", "current_time_sec", "time_formatted",
-          "current_time_formatted", "elapsed", "current", "elapsed_formatted", "position", "remaining"}
+          "current_time_formatted", "elapsed", "current", "elapsed_formatted", "position", "remaining",
+          "state_seconds", "blink"}
 
 
 def _fmt_seconds(s):
@@ -120,6 +123,8 @@ class App:
         self.frame_delay = 1.0 / max(config.getfloat("display", "fps", 8), 0.5)
         self.startup_until = time.monotonic() + config.getfloat("system", "startup_msg_duration", 3)
         self.timesongstarted = None
+        self.laststate = self.db.get("state")
+        self.state_changed = time.monotonic()
 
     # ---------------------------------------------------------------- variables
     def update_time_vars(self):
@@ -148,6 +153,13 @@ class App:
             db.update(updates)
             if "elapsed" in updates:
                 self.timesongstarted = time.monotonic() - db["elapsed"]
+
+        now = time.monotonic()
+        if db["state"] != self.laststate:
+            self.laststate = db["state"]
+            self.state_changed = now
+        db["state_seconds"] = int(now - self.state_changed)
+        db["blink"] = int(now * 2) % 2 == 0
 
         if db["state"] == "play" and self.timesongstarted is not None and db.get("renderer", "") == "":
             elapsed = int(time.monotonic() - self.timesongstarted)

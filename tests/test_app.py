@@ -119,3 +119,27 @@ def test_brightness_presets():
     d.device = Fake()
     d.apply_brightness()
     assert d.device.calls == [("contrast", 200)]
+
+
+def test_state_seconds_and_blink(tmp_path, monkeypatch):
+    cfgfile = tmp_path / "test.cfg"
+    cfgfile.write_text(
+        "[display]\ndriver = image\nimage_path = {0}\n"
+        "[source]\ntype = moode\ncurrentsong = {1}\nuse_mpd = no\n".format(tmp_path / "f.png", tmp_path / "none.txt"),
+        encoding="utf-8")
+    app = App(Config(str(cfgfile)))
+    clock = [1000.0]
+    monkeypatch.setattr(time, "monotonic", lambda: clock[0])
+    app.queue.put({"state": "play"})
+    app.apply_updates()
+    assert app.db["state_seconds"] == 0
+    clock[0] += 42.2
+    app.apply_updates()
+    assert app.db["state_seconds"] == 42
+    assert app.db["blink"] is True  # 1042.2 s: first half of the second
+    clock[0] += 0.5
+    app.apply_updates()
+    assert app.db["blink"] is False
+    app.queue.put({"state": "pause"})
+    app.apply_updates()
+    assert app.db["state_seconds"] == 0

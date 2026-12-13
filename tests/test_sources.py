@@ -74,6 +74,31 @@ def test_moode_track_with_mpd_status():
     assert md["playlist_display"] == "3/11"
 
 
+
+def test_moode_mpd_overrides_stale_file():
+    # The file still says play/volume 40 for the old track; MPD already moved on
+    status = {"state": "pause", "volume": "45", "elapsed": "3.0", "duration": "180.0", "song": "3",
+              "playlistlength": "11", "audio": "96000:24:2"}
+    song = {"file": "NAS/Music/Other/02 Next Song.flac", "title": "Next Song", "artist": "Someone",
+            "album": "Other"}
+    src = MoodeSource(queue.Queue(), {"use_mpd": "no"})
+    src.apply(parse_currentsong(read("currentsong_play.txt")), status, song)
+    md = src.musicdata
+    assert md["state"] == "pause"
+    assert md["volume"] == 45
+    assert (md["title"], md["artist"], md["album"]) == ("Next Song", "Someone", "Other")
+    assert md["encoding"] == "FLAC"
+    assert (md["bits"], md["sample"], md["length"]) == (24, 96, 180)
+
+
+def test_moode_mpd_volume_ignored_when_fixed_or_muted():
+    src = MoodeSource(queue.Queue(), {"use_mpd": "no"})
+    src.apply(parse_currentsong(read("currentsong_play.txt")), {"state": "play", "volume": "-1"})
+    assert src.musicdata["volume"] == 40
+    src.apply(parse_currentsong(read("currentsong_pause.txt")), {"state": "pause", "volume": "0"})
+    assert src.musicdata["mute"] is True and src.musicdata["volume"] != 0
+
+
 def test_moode_radio():
     md = moode("currentsong_radio.txt")
     assert md["stream"] == "webradio"
