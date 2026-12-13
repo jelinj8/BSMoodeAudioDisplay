@@ -67,6 +67,7 @@ class _LumaDriver(DisplayDriver):
                 # "mode" is a PIL mode string ("1", "RGB"), never a number
                 kwargs[name] = v if name == "mode" else _value(v)
 
+        self._last = None
         serial = self.make_serial()
         log.info("Opening %s %s (%dx%d)", self.family, devicetype, self.width, self.height)
         self.device = cls(serial, **kwargs) if serial is not None else cls(**kwargs)
@@ -108,9 +109,14 @@ class _LumaDriver(DisplayDriver):
             img = img.crop((0, 0, self.device.width, self.device.height))
         if img.mode != self.device.mode:
             img = img.convert(self.device.mode)
+        data = img.tobytes()
+        if data == self._last:
+            # Unchanged frame: don't resend it (a full 128x64 frame is ~1 kB over a slow I2C bus)
+            return
         for attempt in range(5):
             try:
                 self.device.display(img)
+                self._last = data
                 return
             except OSError as e:
                 # I2C glitches happen (long cables, bus contention); retry a few times
@@ -120,6 +126,7 @@ class _LumaDriver(DisplayDriver):
 
     def clear(self):
         self.device.clear()
+        self._last = None
 
     def cleanup(self):
         try:

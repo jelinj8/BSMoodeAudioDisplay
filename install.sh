@@ -57,6 +57,7 @@ if [ "$UNINSTALL" -eq 1 ]; then
 fi
 
 echo "==> Installing system packages"
+export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq python3-venv python3-dev i2c-tools fonts-dejavu-core libjpeg-dev zlib1g-dev libfreetype6-dev libopenjp2-7 >/dev/null
 
