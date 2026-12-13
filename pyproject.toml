@@ -24,6 +24,10 @@ dependencies = [
     "python-mpd2>=3.1",
 ]
 
+[project.urls]
+Homepage = "https://github.com/jelinj8/BSMoodeAudioDisplay"
+Issues = "https://github.com/jelinj8/BSMoodeAudioDisplay/issues"
+
 [project.optional-dependencies]
 lcd = ["luma.lcd>=2.11"]
 emulator = ["luma.emulator>=1.5"]

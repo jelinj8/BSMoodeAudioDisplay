@@ -28,7 +28,7 @@ Wiring for I2C: VCC → 3.3 V (pin 1), GND → GND (pin 6), SDA → GPIO2 (pin 3
 
    ```sh
    sudo apt install -y git
-   git clone https://github.com/<you>/BSMoodeAudioDisplay.git
+   git clone https://github.com/jelinj8/BSMoodeAudioDisplay.git
    cd BSMoodeAudioDisplay
    sudo ./install.sh --device ssd1306     # or ssd1309, sh1106, ...
    ```
