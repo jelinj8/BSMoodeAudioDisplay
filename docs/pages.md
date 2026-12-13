@@ -155,7 +155,7 @@ Conditionals can read `db` (the current values) and `dbp` (the values from the p
 | `coverurl`, `file` | from moOde |
 | `elapsed_formatted`, `remaining` | `1:15/4:14`, `2:59` |
 | `state_seconds` | seconds since `state` last changed, e.g. to blank the screen after a long pause: `db['state'] == 'pause' and db['state_seconds'] >= 600` |
-| `blink` | `True` and `False` in turn, each for half a second, for blinking widgets |
+| `blink` | `True` and `False` in turn, each for `blink_interval` seconds (`[system]`, default 1), for blinking widgets |
 
 ### System
 | Variable | Description |

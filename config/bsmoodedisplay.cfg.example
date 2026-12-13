@@ -72,3 +72,5 @@ temperature = celsius
 loglevel = info
 # How long to show the splash screen at startup (seconds)
 startup_msg_duration = 3
+# Blinking widgets (e.g. the time while paused): seconds on, then the same off
+blink_interval = 1.0

@@ -32,7 +32,7 @@ SYSTEM_INIT = {
     "current_time_formatted": "",
     "elapsed_formatted": "",
     "state_seconds": 0,  # seconds since state last changed
-    "blink": True,  # alternates every half second, for blinking widgets
+    "blink": True,  # alternates every blink_interval seconds, for blinking widgets
     "position": "",
     "remaining": "",
     "repeat_onoff": "Off",
@@ -121,6 +121,8 @@ class App:
         self.dc.load(pagefile, self.db, self.dbp, search)
 
         self.frame_delay = 1.0 / max(config.getfloat("display", "fps", 8), 0.5)
+        # Seconds per blink phase (on, then off), like an old CD player's paused time
+        self.blink_interval = max(config.getfloat("system", "blink_interval", 1.0), 0.1)
         self.startup_until = time.monotonic() + config.getfloat("system", "startup_msg_duration", 3)
         self.timesongstarted = None
         self.laststate = self.db.get("state")
@@ -159,7 +161,7 @@ class App:
             self.laststate = db["state"]
             self.state_changed = now
         db["state_seconds"] = int(now - self.state_changed)
-        db["blink"] = int(now * 2) % 2 == 0
+        db["blink"] = int(now / self.blink_interval) % 2 == 0
 
         if db["state"] == "play" and self.timesongstarted is not None and db.get("renderer", "") == "":
             elapsed = int(time.monotonic() - self.timesongstarted)

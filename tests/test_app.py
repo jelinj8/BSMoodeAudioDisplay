@@ -136,8 +136,8 @@ def test_state_seconds_and_blink(tmp_path, monkeypatch):
     clock[0] += 42.2
     app.apply_updates()
     assert app.db["state_seconds"] == 42
-    assert app.db["blink"] is True  # 1042.2 s: first half of the second
-    clock[0] += 0.5
+    assert app.db["blink"] is True  # 1042.2 s with 1 s phases: an "on" phase
+    clock[0] += 1.0
     app.apply_updates()
     assert app.db["blink"] is False
     app.queue.put({"state": "pause"})
