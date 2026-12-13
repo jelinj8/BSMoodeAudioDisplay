@@ -93,3 +93,29 @@ def test_app_end_to_end(tmp_path):
     finally:
         app.stop()
         t.join(5)
+
+
+def test_brightness_presets():
+    from bsmoodedisplay.drivers.luma import _LumaDriver
+
+    class Fake:
+        def __init__(self):
+            self.calls = []
+
+        def contrast(self, v):
+            self.calls.append(("contrast", v))
+
+        def command(self, *a):
+            self.calls.append(a)
+
+    d = _LumaDriver.__new__(_LumaDriver)
+    d.options = {"brightness": "minimum", "vcomh": "0x10"}
+    d.devicetype = "ssd1309"
+    d.device = Fake()
+    d.apply_brightness()
+    assert d.device.calls == [("contrast", 0), (0xD9, 0x11), (0xDB, 0x10)]
+
+    d.options = {"contrast": "200"}
+    d.device = Fake()
+    d.apply_brightness()
+    assert d.device.calls == [("contrast", 200)]

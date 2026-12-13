@@ -61,7 +61,7 @@ See [config/bsmoodedisplay.cfg.example](config/bsmoodedisplay.cfg.example). The 
 driver = luma_oled
 device = ssd1309
 i2c_address = 0x3C
-contrast = 0
+brightness = low        # minimum/low/medium/high: dimmer = less OLED burn-in
 pagefile = oled_128x64_moode.py
 
 [source]

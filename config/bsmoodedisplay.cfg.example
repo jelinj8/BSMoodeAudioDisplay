@@ -29,8 +29,15 @@ i2c_address = 0x3C
 
 # Rotation in steps of 90 degrees (0-3)
 rotate = 0
-# 0-255.  Empty = keep the device default.  Low values reduce OLED burn-in.
-contrast = 0
+# OLED brightness (SSD1306/SSD1309/SH1106 and similar): minimum, low, medium, high.
+# Lower brightness slows down OLED burn-in.  The contrast register alone changes
+# little on these panels, so the presets also set pre-charge and VCOMH.
+brightness = low
+# Fine tuning, overrides the preset (leave empty to use it):
+# contrast 0-255, precharge 0x11 (dim) .. 0xF1, vcomh 0x00 (dim) .. 0x30
+contrast =
+precharge =
+vcomh =
 
 # Page file: a name from the bundled pages, a file in /etc/bsmoodedisplay/pages/,
 # or a full path.  Bundled: oled_128x64_moode.py, oled_128x64_simple.py,

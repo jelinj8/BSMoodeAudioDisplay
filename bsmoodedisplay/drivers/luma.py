@@ -16,7 +16,11 @@ Config options (``[display]`` section):
 ``i2c_address``      I2C address (default 0x3C)
 ``spi_port``, ``spi_device``, ``spi_bus_speed_hz``, ``gpio_dc``, ``gpio_rst``
 ``rotate``           0-3, in steps of 90 degrees
+``brightness``       minimum, low, medium or high (SSD130x/SH110x OLEDs); sets
+                     contrast, pre-charge and VCOMH together
 ``contrast``         0-255; leave empty to keep the device default
+``precharge``        SSD130x pre-charge period register (0xD9), e.g. 0x11 dim .. 0xF1 bright
+``vcomh``            SSD130x VCOMH deselect level register (0xDB), e.g. 0x00 dim .. 0x30 bright
 ``persist``          keep the last frame on screen on exit (default no)
 ``device_<name>``    passed to the device constructor as ``<name>=value``
                      (numbers are converted), e.g. ``device_mode = RGB``
@@ -29,6 +33,18 @@ import time
 from .base import DisplayDriver
 
 log = logging.getLogger(__name__)
+
+
+# Controllers sharing the SSD1306 command set for pre-charge (0xD9) and VCOMH (0xDB)
+SSD_FAMILY = {"ssd1306", "ssd1309", "ssd1305", "ssd1315", "ssd1316", "sh1106", "sh1107", "ch1115"}
+
+# brightness = ... presets.  Explicit contrast/precharge/vcomh settings override them.
+BRIGHTNESS_PRESETS = {
+    "minimum": {"contrast": 0x00, "precharge": 0x11, "vcomh": 0x00},
+    "low": {"contrast": 0x10, "precharge": 0x22, "vcomh": 0x00},
+    "medium": {"contrast": 0x7F, "precharge": 0x22, "vcomh": 0x20},
+    "high": {"contrast": 0xFF, "precharge": 0xF1, "vcomh": 0x30},
+}
 
 
 def _value(v):
@@ -73,9 +89,32 @@ class _LumaDriver(DisplayDriver):
         self.device = cls(serial, **kwargs) if serial is not None else cls(**kwargs)
         self.device.persist = self.opt_bool("persist", False)
 
-        contrast = self.opt_int("contrast")
+        self.devicetype = devicetype
+        self.apply_brightness()
+
+    def apply_brightness(self):
+        """Set contrast and, on SSD130x/SH110x OLEDs, pre-charge and VCOMH.
+
+        On these controllers the contrast register alone changes brightness
+        only a little; a short pre-charge period and a low VCOMH level dim the
+        panel much more, which also slows down burn-in.
+        """
+        preset = BRIGHTNESS_PRESETS.get((self.opt("brightness") or "").lower(), {})
+        contrast = self.opt_int("contrast", preset.get("contrast"))
+        precharge = self.opt_int("precharge", preset.get("precharge"))
+        vcomh = self.opt_int("vcomh", preset.get("vcomh"))
+
         if contrast is not None and hasattr(self.device, "contrast"):
             self.device.contrast(contrast)
+        if self.devicetype in SSD_FAMILY and hasattr(self.device, "command"):
+            if precharge is not None:
+                self.device.command(0xD9, precharge & 0xFF)
+            if vcomh is not None:
+                self.device.command(0xDB, vcomh & 0xFF)
+        elif precharge is not None or vcomh is not None:
+            log.warning("precharge/vcomh are only supported on %s", ", ".join(sorted(SSD_FAMILY)))
+        log.info("Brightness: contrast=%s precharge=%s vcomh=%s", contrast,
+                 None if precharge is None else hex(precharge), None if vcomh is None else hex(vcomh))
 
     def make_serial(self):
         from luma.core.interface import serial
