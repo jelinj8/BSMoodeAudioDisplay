@@ -2,7 +2,7 @@
 # Install BSMoodeAudioDisplay as a systemd service on Raspberry Pi OS / moOde.
 #
 #   git clone <repo> && cd BSMoodeAudioDisplay
-#   sudo ./install.sh [--device ssd1309] [--address 0x3C] [--pages file.py]
+#   sudo ./install.sh [--device ssd1309] [--address 0x3C] [--pages file.py] [--spi]
 #   sudo ./install.sh --uninstall
 #
 # Re-running the script upgrades the installation and keeps the config.
@@ -22,10 +22,11 @@ ADDRESS=""
 PAGES=""
 UNINSTALL=0
 EXTRAS=""
+SPI=0
 
 usage() {
     sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'
-    echo "Options: --device NAME --address 0xNN --pages FILE --with-lcd --uninstall"
+    echo "Options: --device NAME --address 0xNN --pages FILE --with-lcd --spi --uninstall"
     exit "${1:-0}"
 }
 
@@ -35,6 +36,7 @@ while [ $# -gt 0 ]; do
         --address) ADDRESS="$2"; shift 2 ;;
         --pages) PAGES="$2"; shift 2 ;;
         --with-lcd) EXTRAS="[lcd]"; shift ;;
+        --spi) SPI=1; shift ;;
         --uninstall) UNINSTALL=1; shift ;;
         -h|--help) usage 0 ;;
         *) echo "Unknown option $1"; usage 1 ;;
@@ -61,10 +63,11 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq python3-venv python3-dev i2c-tools fonts-dejavu-core libjpeg-dev zlib1g-dev libfreetype6-dev libopenjp2-7 >/dev/null
 
-echo "==> Enabling I2C and SPI"
+# SPI is enabled only on request: it claims GPIO 7-11, which are often used for buttons.
+echo "==> Enabling I2C$([ "$SPI" -eq 1 ] && echo " and SPI")"
 if command -v raspi-config >/dev/null; then
     raspi-config nonint do_i2c 0 || true
-    raspi-config nonint do_spi 0 || true
+    if [ "$SPI" -eq 1 ]; then raspi-config nonint do_spi 0 || true; fi
 else
     echo "    raspi-config not found: enable I2C yourself (dtparam=i2c_arm=on in config.txt)"
 fi

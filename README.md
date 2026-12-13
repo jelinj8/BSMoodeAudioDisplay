@@ -36,7 +36,7 @@ Wiring for I2C: VCC → 3.3 V (pin 1), GND → GND (pin 6), SDA → GPIO2 (pin 3
 The installer:
 
 - installs the system packages it needs
-- enables I2C/SPI
+- enables I2C (and SPI with `--spi`, for SPI displays; it is left off by default because SPI takes over GPIO 7–11, which buttons often use)
 - creates a `bsmoodedisplay` service user
 - installs the program into a virtualenv in `/opt/bsmoodedisplay`
 - writes `/etc/bsmoodedisplay/bsmoodedisplay.cfg`
