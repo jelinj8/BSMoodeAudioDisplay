@@ -44,7 +44,7 @@ fps = 8
 # moode, mpd, or volumio (untested)
 type = moode
 
-# moOde metadata file.  Turn it on in moOde: Configure > System > Metadata file
+# moOde metadata file.  Turn it on in moOde: Configure > Audio > Metadata file
 currentsong = /var/local/www/currentsong.txt
 # MPD is used for playlist position and exact elapsed time
 use_mpd = yes

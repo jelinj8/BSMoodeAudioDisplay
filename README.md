@@ -23,7 +23,7 @@ Wiring for I2C: VCC → 3.3 V (pin 1), GND → GND (pin 6), SDA → GPIO2 (pin 3
 
 ## Installation (moOde 9/10, Raspberry Pi OS Bookworm/Trixie)
 
-1. In moOde, turn on **Configure → System → Local services → Metadata file**. This makes moOde write `/var/local/www/currentsong.txt`.
+1. In moOde, turn on **Configure → Audio → Metadata file** (in the MPD options section). This makes moOde write `/var/local/www/currentsong.txt`.
 2. On the Pi:
 
    ```sh

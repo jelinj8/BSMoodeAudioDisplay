@@ -2,7 +2,7 @@
 
 Reads the metadata file moOde publishes (``/var/local/www/currentsong.txt``).
 moOde only writes it when the "Metadata file" option is on
-(Configure > System > Local services > Metadata file).  It reports renderers
+(Configure > Audio > MPD options > Metadata file).  It reports renderers
 too (AirPlay, Spotify Connect, Bluetooth, Squeezelite, ...), which MPD can't see.
 
 MPD is used only for what the file does not contain: playlist position and
@@ -115,7 +115,7 @@ class MoodeSource(MusicSource):
             st = os.stat(self.path)
         except FileNotFoundError:
             if not self._warned_missing:
-                log.warning("%s not found. Enable Configure > System > Metadata file in moOde.", self.path)
+                log.warning("%s not found. Enable Configure > Audio > Metadata file in moOde.", self.path)
                 self._warned_missing = True
             return False
         stamp = (st.st_mtime_ns, st.st_size, st.st_ino)

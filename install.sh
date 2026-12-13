@@ -117,7 +117,7 @@ fi
 if [ -d /var/local/www ] && [ ! -s /var/local/www/currentsong.txt ]; then
     echo
     echo "NOTE: moOde's metadata file is empty or missing."
-    echo "      Turn it on in moOde: Configure > System > Metadata file."
+    echo "      Turn it on in moOde: Configure > Audio > Metadata file."
 fi
 echo
 echo "Logs:    journalctl -u $APP -f"
