@@ -8,8 +8,9 @@
 #
 # Usage (moOde: Configure > Peripherals > GPIO buttons, command field, comma separated):
 #   /usr/local/bin/bsmoode-playpause[,WINDOW]       WINDOW in seconds, default 0.5
-# moOde's debounce time (same page) must be shorter than the window, e.g. 200 ms,
-# or the second press is ignored.
+# Set moOde's debounce time (same page) to about 30 ms.  lgpio, which moOde 10
+# uses, only reports a press once the pin has stayed low that long, so a long
+# debounce swallows the short presses of a double press.
 
 WINDOW=${1:-0.5}
 RUN=/run

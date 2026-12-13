@@ -116,7 +116,7 @@ moOde's web UI has no Stop button: Play/Pause only pauses, except on web radio. 
 moOde runs a GPIO button's command when the button is released, so a long press can't be detected. Instead, `install.sh` installs `/usr/local/bin/bsmoode-playpause`. A single press toggles play/pause; a double press stops. To use it, set these in moOde under Configure > Peripherals > GPIO buttons:
 
 - **Command** of the play/pause button: `/usr/local/bin/bsmoode-playpause`. Add `,0.4` to change the double-press window (default 0.5 s).
-- **Debounce time:** about 200 ms. A longer debounce, such as 1000 ms, ignores the second press.
+- **Debounce time:** about 30 ms. On moOde 10, debounce comes from lgpio: a press counts only once the pin has stayed at its new level for the whole debounce time. A long debounce therefore swallows short presses, which merges a double press into one, and it delays every button.
 
 A single press acts only after the window has passed, so it reacts about half a second later.
 
