@@ -83,7 +83,13 @@ if [ ! -x "$VENV/bin/python" ]; then
     python3 -m venv "$VENV"
 fi
 "$VENV/bin/pip" install -q --upgrade pip
-"$VENV/bin/pip" install -q --upgrade "$SRC$EXTRAS"
+# Build from a clean temporary copy: no root-owned build/ files in the checkout,
+# and no stale build reused when the version number has not changed
+BUILD="$(mktemp -d)"
+trap 'rm -rf "$BUILD"' EXIT
+tar -C "$SRC" --exclude=.git --exclude=.venv --exclude=build --exclude='*.egg-info' -cf - . | tar -C "$BUILD" -xf -
+"$VENV/bin/pip" install -q --upgrade "$BUILD$EXTRAS"
+"$VENV/bin/pip" install -q --force-reinstall --no-deps "$BUILD"
 
 echo "==> Config"
 mkdir -p "$CONFDIR/pages"
