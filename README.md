@@ -79,7 +79,7 @@ Command line options override the config file. Run `bsmoodedisplay --help` for t
 
 | Page file | For |
 | --------- | --- |
-| `oled_128x64_moode.py` (default) | 128×64 OLED. Shows title, album, x/y, time and a progress bar while playing, plus separate radio and renderer screens. When paused, the bottom line (time, track x/y, length) blinks; after 10 minutes of pause the screen goes blank. Blank when stopped. Volume and player pop-ups. |
+| `oled_128x64_moode.py` (default) | 128×64 OLED. Shows title, album, x/y, time and a progress bar while playing, plus separate radio and renderer screens. When paused, the bottom line (time, track x/y, length) and the progress bar blink; after 10 minutes of pause the screen goes blank. Blank when stopped. Volume and player pop-ups. |
 | `oled_128x64_simple.py` | 128×64 OLED, simpler layout |
 | `oled_128x64_classic.py` | pydPiper's original SSD1306 page |
 | `lcd_16x2.py`, `lcd_20x4.py` | HD44780 character LCDs |

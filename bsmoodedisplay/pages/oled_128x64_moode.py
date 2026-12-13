@@ -2,7 +2,7 @@
 #
 # Playing: scrolling title, album, track x/y, elapsed/length and a progress bar.
 # Radio: title, station, elapsed.  Renderers (AirPlay, Spotify, ...): title, artist, renderer name.
-# Paused: the playing screen with the bottom line (elapsed, x/y, length) blinking; after 10 minutes of pause the
+# Paused: the playing screen with the bottom line (elapsed, x/y, length) and progress bar blinking; after 10 minutes of pause the
 # screen goes blank like on stop (saves the OLED).  Stopped: blank screen.
 # Volume change and player change pop up for 3 s.
 #
@@ -55,7 +55,7 @@ WIDGETS = {
 }
 
 # A 4th item in a canvas entry is a conditional: the widget is drawn only while it is true.
-# While paused the bottom line (elapsed, track x/y, length) blinks.
+# While paused the bottom line (elapsed, track x/y, length) and the progress bar blink.
 BLINK = "db['state'] != 'pause' or db['blink']"
 
 PLAYING_TOP = [('title', 0, 0), ('album', 0, 25), ('xofy', 0, 47, BLINK)]
@@ -65,11 +65,11 @@ PAUSE_SCREEN = 600
 
 CANVASES = {
     # track shorter than 10 minutes: -M:SS
-    'playing1': {'widgets': PLAYING_TOP + [('elapsed1', 0, 50, BLINK), ('length1', 97, 50, BLINK), ('songprogress', 0, 62)], 'size': (128, 64)},
+    'playing1': {'widgets': PLAYING_TOP + [('elapsed1', 0, 50, BLINK), ('length1', 97, 50, BLINK), ('songprogress', 0, 62, BLINK)], 'size': (128, 64)},
     # shorter than an hour: MM:SS
-    'playing2': {'widgets': PLAYING_TOP + [('elapsed2', 0, 50, BLINK), ('length2', 97, 50, BLINK), ('songprogress', 0, 62)], 'size': (128, 64)},
+    'playing2': {'widgets': PLAYING_TOP + [('elapsed2', 0, 50, BLINK), ('length2', 97, 50, BLINK), ('songprogress', 0, 62, BLINK)], 'size': (128, 64)},
     # longer: H:MM:SS
-    'playing3': {'widgets': PLAYING_TOP + [('elapsed3', 0, 50, BLINK), ('length3', 87, 50, BLINK), ('songprogress', 0, 62)], 'size': (128, 64)},
+    'playing3': {'widgets': PLAYING_TOP + [('elapsed3', 0, 50, BLINK), ('length3', 87, 50, BLINK), ('songprogress', 0, 62, BLINK)], 'size': (128, 64)},
     # web radio: stream title, station name (moOde puts it in album), elapsed
     'playingradio': {'widgets': [('title', 0, 0), ('album', 0, 25), ('radioelapsed', 0, 47, BLINK)], 'size': (128, 64)},
     # AirPlay, Spotify Connect, Bluetooth, ...

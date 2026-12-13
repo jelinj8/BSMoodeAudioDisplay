@@ -114,7 +114,7 @@ def test_moode_page_states():
 
 
 def test_moode_page_pause_blinks_then_blanks():
-    elapsed_box = (0, 47, 128, 62)  # bottom line: elapsed, x/y, length (above the progress bar)
+    elapsed_box = (0, 47, 128, 64)  # bottom line (elapsed, x/y, length) and progress bar
 
     db = make_db(state="pause", state_seconds=5, blink=True)
     dc, on = render(db, dict(db))
