@@ -1,0 +1,16 @@
+[Unit]
+Description=BSMoodeAudioDisplay music status display
+After=mpd.service network.target
+Wants=mpd.service
+
+[Service]
+Type=simple
+User=bsmoodedisplay
+Group=bsmoodedisplay
+ExecStart=/opt/bsmoodedisplay/venv/bin/bsmoodedisplay --config /etc/bsmoodedisplay/bsmoodedisplay.cfg
+Restart=always
+RestartSec=5
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

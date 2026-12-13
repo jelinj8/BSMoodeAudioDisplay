@@ -1,0 +1,67 @@
+# BSMoodeAudioDisplay configuration
+# Installed as /etc/bsmoodedisplay/bsmoodedisplay.cfg.  After a change:
+#   sudo systemctl restart bsmoodedisplay
+
+[display]
+# luma_oled (I2C/SPI OLEDs), luma_lcd (TFT/LCD, needs: pip install luma.lcd),
+# luma_emulator (desktop testing), terminal, image, or package.module:ClassName
+driver = luma_oled
+
+# luma_oled devices: ssd1306, ssd1309, sh1106, ssd1305, ssd1315, ssd1322, ssd1325,
+# ssd1327, ssd1331, ssd1351, ssd1362, sh1107, ws0010, winstar_weh, ...
+# 0.96"/1.3" boards are usually ssd1306 or sh1106, 2.42" boards ssd1309.
+device = ssd1306
+
+width = 128
+height = 64
+
+# i2c, spi, or parallel (Winstar/HD44780 on GPIO pins)
+interface = i2c
+i2c_port = 1
+# Find the address with: i2cdetect -y 1
+i2c_address = 0x3C
+
+# SPI settings (interface = spi)
+#spi_port = 0
+#spi_device = 0
+#gpio_dc = 24
+#gpio_rst = 25
+
+# Rotation in steps of 90 degrees (0-3)
+rotate = 0
+# 0-255.  Empty = keep the device default.  Low values reduce OLED burn-in.
+contrast = 0
+
+# Page file: a name from the bundled pages, a file in /etc/bsmoodedisplay/pages/,
+# or a full path.  Bundled: oled_128x64_moode.py, oled_128x64_simple.py,
+# oled_128x64_classic.py, lcd_16x2.py, lcd_20x4.py, winstar_weh_80x16.py, winstar_weg_100x16.py
+pagefile = oled_128x64_moode.py
+
+# Frames per second (scrolling speed and smoothness)
+fps = 8
+
+[source]
+# moode, mpd, or volumio (untested)
+type = moode
+
+# moOde metadata file.  Turn it on in moOde: Configure > System > Metadata file
+currentsong = /var/local/www/currentsong.txt
+# MPD is used for playlist position and exact elapsed time
+use_mpd = yes
+mpd_host = localhost
+mpd_port = 6600
+#mpd_password =
+
+# type = volumio
+#volumio_host = localhost
+#volumio_port = 3000
+
+[system]
+# IANA timezone for clocks, e.g. Europe/Prague.  Empty = system timezone.
+timezone =
+time24hour = true
+temperature = celsius
+# debug, info, warning, error.  Logs go to the journal: journalctl -u bsmoodedisplay
+loglevel = info
+# How long to show the splash screen at startup (seconds)
+startup_msg_duration = 3

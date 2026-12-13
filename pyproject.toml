@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bsmoodedisplay"
+dynamic = ["version"]
+description = "Music player status display for moOde / MPD / Volumio on OLED and LCD displays (successor of pydPiper)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Jakub Jelínek" }]
+keywords = ["moode", "mpd", "oled", "ssd1306", "ssd1309", "raspberry-pi", "pydpiper", "luma"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: POSIX :: Linux",
+    "Topic :: Multimedia :: Sound/Audio :: Players",
+    "Topic :: System :: Hardware",
+]
+dependencies = [
+    "pillow>=10.1",
+    "luma.oled>=3.13",
+    "python-mpd2>=3.1",
+]
+
+[project.optional-dependencies]
+lcd = ["luma.lcd>=2.11"]
+emulator = ["luma.emulator>=1.5"]
+test = ["pytest>=8"]
+
+[project.scripts]
+bsmoodedisplay = "bsmoodedisplay.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "bsmoodedisplay.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["bsmoodedisplay*"]
+
+[tool.setuptools.package-data]
+bsmoodedisplay = ["fonts/*.fnt", "fonts/*.png", "images/*.png", "pages/*.py"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

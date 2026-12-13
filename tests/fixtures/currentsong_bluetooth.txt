@@ -1,0 +1,2 @@
+file=Bluetooth Active
+outrate=PCM 16/48 kHz, 2ch

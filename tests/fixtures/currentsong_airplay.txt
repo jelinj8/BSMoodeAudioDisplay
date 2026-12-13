@@ -1,0 +1,8 @@
+file=AirPlay Active
+artist=Aretha Franklin
+album=The Queen Of Soul
+title=Do Right Woman, Do Right Man
+coverurl=imagesw/airplay-covers/cover.jpg
+encoded=ALAC
+bitrate=
+outrate=PCM 16/44.1 kHz, 2ch
